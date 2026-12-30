@@ -1,0 +1,28 @@
+name: Check PowerShell scripts
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install PSScriptAnalyzer
+        shell: pwsh
+        run: Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+
+      - name: Check the scripts
+        shell: pwsh
+        run: |
+          $problems = Invoke-ScriptAnalyzer -Path . -Recurse -ExcludeRule PSAvoidUsingWriteHost |
+            Where-Object Severity -ne 'Information'
+          $problems | Format-List Severity, RuleName, ScriptName, Line, Message
+          if ($problems) { exit 1 }
+          Write-Host "All scripts passed"
